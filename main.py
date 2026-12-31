@@ -58,6 +58,13 @@ def main():
     g.add_argument("--email", default=None, help="单个注册邮箱")
     g.add_argument("--batch", default=None, help="批量注册文件（每行一个邮箱）")
     g.add_argument("--temp-mail", action="store_true", help="使用临时邮箱 API 自动创建邮箱")
+    g.add_argument("--cloud-mail", action="store_true", help="使用 Cloud Mail (skymail) API 自动创建邮箱")
+
+    # Cloud Mail 参数
+    parser.add_argument("--cm-base", default=None, help="Cloud Mail 地址（覆盖 config.py）")
+    parser.add_argument("--cm-email", default=None, help="Cloud Mail 管理员邮箱")
+    parser.add_argument("--cm-pass", default=None, help="Cloud Mail 管理员密码")
+    parser.add_argument("--cm-domain", default=None, help="Cloud Mail 邮箱域名")
 
     # 临时邮箱参数
     parser.add_argument("--count", type=int, default=1, help="临时邮箱模式下的注册数量")
@@ -75,7 +82,7 @@ def main():
     parser.add_argument("--no-email", action="store_true", help="跳过自动邮箱验证")
     parser.add_argument("--output", default=None, help="结果输出文件（默认: %s）" % config.OUTPUT_FILE)
     args = parser.parse_args()
-    if not (args.temp_mail or args.email or args.batch):
+    if not (args.temp_mail or args.cloud_mail or args.email or args.batch):
         parser.print_help()
         return
     if args.temp_mail and args.count < 1:
@@ -90,6 +97,14 @@ def main():
         config.MAIL_SITE_PASSWORD = args.mail_pass
     if args.mail_domain:
         config.MAIL_DOMAIN = args.mail_domain
+    if args.cm_base:
+        config.CLOUD_MAIL_BASE = args.cm_base
+    if args.cm_email:
+        config.CLOUD_MAIL_EMAIL = args.cm_email
+    if args.cm_pass:
+        config.CLOUD_MAIL_PASSWORD = args.cm_pass
+    if args.cm_domain:
+        config.CLOUD_MAIL_DOMAIN = args.cm_domain
     if args.imap_host and args.imap_pass:
         config.IMAP_HOST = args.imap_host
         config.IMAP_PORT = args.imap_port
@@ -130,6 +145,28 @@ def main():
             use_temp_mail=True,
             count=args.count,
             on_progress=store.save,
+        )
+    elif args.cloud_mail:
+        # ── Cloud Mail 模式 ──
+        if not (config.CLOUD_MAIL_BASE and config.CLOUD_MAIL_EMAIL
+                and config.CLOUD_MAIL_PASSWORD and config.CLOUD_MAIL_DOMAIN):
+            print("Cloud Mail 配置不完整，需要 --cm-base / --cm-email / --cm-pass / --cm-domain")
+            return
+        from zai.email_cloud import CloudMailClient
+        cm_client = CloudMailClient()
+        cm_client.login()
+        print(f"\nCloud Mail 模式: 注册 {args.count} 个账号")
+        print(f"  Cloud Mail: {config.CLOUD_MAIL_BASE}")
+        print(f"  域名: {config.CLOUD_MAIL_DOMAIN}")
+        results = register_batch(
+            emails=None,
+            password=args.password,
+            imap_config=imap_config,
+            wait_email=not args.no_email,
+            use_temp_mail=True,
+            count=args.count,
+            on_progress=store.save,
+            mail_client=cm_client,
         )
     elif args.batch:
         # ── 批量指定邮箱 ──

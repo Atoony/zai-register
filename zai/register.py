@@ -363,6 +363,7 @@ def register_batch(
     use_temp_mail=False,
     count=None,
     on_progress=None,
+    mail_client=None,
 ):
     """
     批量注册。
@@ -384,7 +385,7 @@ def register_batch(
     # 确定注册数量
     if use_temp_mail:
         total = count or len(emails or [])
-        mail_client = TempMailClient()
+        mail_client = mail_client or TempMailClient()
     else:
         total = len(emails or [])
         mail_client = None

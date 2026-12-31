@@ -26,6 +26,13 @@ MAIL_API_BASE = ""    # 你的临时邮箱 API 地址，例: https://mail.yourdo
 MAIL_SITE_PASSWORD = ""   # 临时邮箱站点密码（前端设置里的 site password）
 MAIL_DOMAIN = ""      # 临时邮箱域名，例: yourdomain.com
 
+# ── Cloud Mail（skymail）邮箱 API ─────────────────────
+# 对接 maillab/cloud-mail 自部署邮箱：登录后自动创建邮箱地址并读取验证邮件
+CLOUD_MAIL_BASE = ""       # 例: https://mail.yourdomain.com
+CLOUD_MAIL_EMAIL = ""      # 管理员邮箱
+CLOUD_MAIL_PASSWORD = ""   # 管理员密码
+CLOUD_MAIL_DOMAIN = ""     # 创建邮箱使用的域名，例: yourdomain.com
+
 # ── IMAP 邮箱验证（备用方案）──────────────────────────
 # 如果临时邮箱 API 不可用，可用传统 IMAP 方式
 # 留空则跳过 IMAP 验证
