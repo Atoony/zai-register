@@ -28,7 +28,7 @@
 - **临时邮箱全自动注册** — 自动创建临时邮箱地址，无需自备邮箱
 - **纯协议邮箱验证** — 验证邮件收到后直接走 API 提取 token 完成激活，不开浏览器、不弹窗
 - **滑块人工兜底** — 阿里云滑块验证码由人工在浏览器中拖动完成，脚本自动拦截 `captcha_verify_param`
-- **三种邮箱模式** — 临时邮箱 API / IMAP / 跳过验证
+- **四种邮箱模式** — 临时邮箱 API / Cloud Mail / IMAP / 跳过验证
 - **批量注册** — 自动限流间隔（65 秒/账号），结果导出 `accounts.json` + `accounts.txt`
 - **跨平台** — Windows / macOS / Linux 均可运行，浏览器窗口自动置前
 
@@ -78,11 +78,32 @@ MAIL_DOMAIN = "yourdomain.com"                  # 邮箱域名
 
 > 也可以不改配置文件，运行时用 `--mail-base` / `--mail-pass` / `--mail-domain` 参数覆盖。
 
+### 2.1 配置 Cloud Mail（可选）
+
+除 `cloudflare_temp_email` 外，也支持对接 [maillab/cloud-mail](https://github.com/maillab/cloud-mail)（Cloud Mail / skymail，文档：<https://docs.skymail.ink>）。部署好后用管理员账号登录，脚本会通过管理 API 自动创建邮箱地址并读取验证邮件。
+
+在 `zai/config.py` 中配置，或运行时用命令行参数覆盖：
+
+```python
+CLOUD_MAIL_BASE = "https://mail.yourdomain.com"   # 你的 Cloud Mail 地址
+CLOUD_MAIL_EMAIL = "admin@yourdomain.com"         # 管理员邮箱
+CLOUD_MAIL_PASSWORD = "your-admin-password"       # 管理员密码
+CLOUD_MAIL_DOMAIN = "yourdomain.com"              # 创建邮箱使用的域名
+```
+
+> Cloud Mail 后台需要开启「添加邮箱」和「多邮箱」（`addEmail` / `manyEmail`）设置，否则 `/api/account/add` 会返回「添加邮箱功能已关闭」。
+
 ### 3. 运行
 
 ```bash
 # 临时邮箱全自动模式（推荐）
 python main.py --temp-mail --count 5 --password MyPass123
+
+# Cloud Mail 全自动模式
+python main.py --cloud-mail --count 5 --password MyPass123 \
+  --cm-base https://mail.yourdomain.com \
+  --cm-email admin@yourdomain.com --cm-pass your-admin-password \
+  --cm-domain yourdomain.com
 
 # 指定邮箱注册
 python main.py --email user@example.com --password MyPass123
@@ -111,10 +132,15 @@ python main.py --email user@example.com --no-email
 | 参数 | 说明 | 默认值 |
 |------|------|--------|
 | `--temp-mail` | 使用临时邮箱 API 自动创建邮箱 | False |
-| `--count N` | 临时邮箱模式注册数量 | 1 |
+| `--cloud-mail` | 使用 Cloud Mail (skymail) API 自动创建邮箱 | False |
+| `--count N` | 临时邮箱 / Cloud Mail 模式注册数量 | 1 |
 | `--mail-base` | 临时邮箱 API 地址 | config.py |
 | `--mail-pass` | 临时邮箱站点密码 | config.py |
 | `--mail-domain` | 临时邮箱域名 | config.py |
+| `--cm-base` | Cloud Mail 地址 | config.py |
+| `--cm-email` | Cloud Mail 管理员邮箱 | config.py |
+| `--cm-pass` | Cloud Mail 管理员密码 | config.py |
+| `--cm-domain` | Cloud Mail 邮箱域名 | config.py |
 | `--email` | 单个注册邮箱 | - |
 | `--batch` | 批量注册文件 | - |
 | `--password` | 密码 | 邮箱地址 |
@@ -129,7 +155,8 @@ python main.py --email user@example.com --no-email
 
 | 模式 | 命令 | 说明 |
 |------|------|------|
-| 临时邮箱 API | `--temp-mail` | 全自动，自动创建邮箱并收信 |
+| 临时邮箱 API | `--temp-mail` | 全自动，自动创建邮箱并收信（cloudflare_temp_email） |
+| Cloud Mail | `--cloud-mail` | 全自动，通过 [maillab/cloud-mail](https://github.com/maillab/cloud-mail) 管理 API 创建邮箱并收信 |
 | IMAP | `--imap-host ...` | 传统方式，通过 IMAP 读取验证邮件 |
 | 跳过 | `--no-email` | 注册后手动点验证链接 |
 
@@ -147,7 +174,8 @@ zai-register/
     ├── config.py         # 配置（代理/邮箱/密码）
     ├── api.py            # z.ai API 客户端
     ├── captcha.py        # Playwright 滑块模块（Windows/macOS 窗口置前）
-    ├── email_api.py      # 临时邮箱 API 客户端
+    ├── email_api.py      # 临时邮箱 API 客户端（cloudflare_temp_email）
+    ├── email_cloud.py    # Cloud Mail API 客户端（maillab/cloud-mail）
     ├── email_verify.py   # IMAP 邮箱验证（备用）
     └── register.py       # 注册流程编排（含纯协议验证）
 ```
